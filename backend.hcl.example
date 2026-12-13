@@ -1,0 +1,6 @@
+# Copy to backend.hcl (gitignored). `terraform -chdir=bootstrap output -raw backend_hcl` prints the real values.
+bucket       = "aws-saa-quiz-tfstate-<ACCOUNT_ID>"
+key          = "aws-saa-quiz/terraform.tfstate"
+region       = "ap-northeast-2"
+encrypt      = true
+use_lockfile = true
