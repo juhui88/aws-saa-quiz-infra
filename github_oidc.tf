@@ -11,6 +11,21 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 }
 
+data "github_user" "owner" {
+  username = var.github_owner
+}
+
+data "github_repository" "app" {
+  full_name = "${var.github_owner}/${var.github_repo}"
+}
+
+# This repo uses GitHub's immutable OIDC subject: names are followed by numeric IDs,
+# so a deleted and re-created repo with the same name cannot assume the role.
+# Check with: gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+locals {
+  github_sub_prefix = "repo:${var.github_owner}@${data.github_user.owner.id}/${var.github_repo}@${data.github_repository.app.repo_id}"
+}
+
 data "aws_iam_policy_document" "deploy_trust" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -30,7 +45,7 @@ data "aws_iam_policy_document" "deploy_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.github_oidc_url}:sub"
-      values   = ["repo:${var.github_owner}/${var.github_repo}:ref:refs/heads/${var.github_branch}"]
+      values   = ["${local.github_sub_prefix}:ref:refs/heads/${var.github_branch}"]
     }
   }
 }
